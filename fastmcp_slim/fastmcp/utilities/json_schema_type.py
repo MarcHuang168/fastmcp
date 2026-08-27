@@ -357,13 +357,15 @@ def _create_array_type(
     prefix_items = schema.get("prefixItems")
     if (
         prefix_items
-        and not schema.get("items")
+        and not schema.get("uniqueItems")
         and schema.get("minItems") == len(prefix_items)
         and schema.get("maxItems") == len(prefix_items)
     ):
         # Fixed-length positional schema (draft 2020-12), as generated for
         # e.g. ``tuple[date, int]``: hydrate as a typed tuple. Length is
-        # implied by the tuple type itself.
+        # implied by the tuple type itself, and any ``items`` schema is
+        # irrelevant here since it only applies past the prefix.
+        # ``uniqueItems`` schemas keep the existing set-based handling below.
         item_types = tuple(
             _schema_to_type(s, schemas, resolving_refs) for s in prefix_items
         )

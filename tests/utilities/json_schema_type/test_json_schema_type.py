@@ -43,6 +43,31 @@ class TestSimpleTypes:
         result = validator.validate_python([1, 2, 3])
         assert isinstance(result, list)
 
+    def test_prefix_items_with_irrelevant_items_schema_hydrates_to_tuple(self):
+        # ``items`` only applies past the prefix, so it is irrelevant when
+        # maxItems == len(prefixItems) and must not block tuple hydration.
+        schema = {
+            "type": "array",
+            "prefixItems": [{"type": "integer"}, {"type": "string"}],
+            "items": True,
+            "minItems": 2,
+            "maxItems": 2,
+        }
+        result = TypeAdapter(json_schema_to_type(schema)).validate_python([1, "a"])
+        assert result == (1, "a")
+        assert isinstance(result, tuple)
+
+    def test_prefix_items_with_unique_items_keeps_set_handling(self):
+        schema = {
+            "type": "array",
+            "prefixItems": [{"type": "integer"}, {"type": "integer"}],
+            "uniqueItems": True,
+            "minItems": 2,
+            "maxItems": 2,
+        }
+        result = TypeAdapter(json_schema_to_type(schema)).validate_python([1, 2])
+        assert isinstance(result, set)
+
     @pytest.fixture
     def simple_string(self):
         return json_schema_to_type({"type": "string"})
